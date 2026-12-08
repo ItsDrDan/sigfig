@@ -1672,7 +1672,9 @@ function showSolution() {
 }
 const coarse = () => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };
 function scrollToQuestion() {
-  const el = $('play'), r = el.getBoundingClientRect();
+  const el = $('play');
+  if (window.ddView) { ddView.toQuestion(el); return; }   /* shared helper: also works inside Canvas (frame-relative checks below never fire there) */
+  const r = el.getBoundingClientRect();
   const embedded = document.documentElement.classList.contains('dd-embedded');
   // In Canvas the frame is as tall as the page, so always ask the browser to bring the question into view
   if (embedded || r.top < 0 || r.top > innerHeight * 0.35) {
