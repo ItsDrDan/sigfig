@@ -41,7 +41,9 @@ const glass = async (page, ok) => {
   ok(await page.locator('[data-cat="lab"].on').isVisible() && await page.locator('[data-topic="glass"].on').isVisible(), 'Lab Measurements card and glassware chip are on');
   for (let i = 0; i < 6; i++) {
     ok(await page.evaluate(() => state.q && state.q.topic === 'glass'), 'question ' + (i + 1) + ' is a glassware reading');
-    ok(await page.locator('#playArea svg').first().isVisible(), 'question ' + (i + 1) + ' shows a drawing');
+    /* a reading shows its drawing in #art; a "which glassware is most precise?" question is text choices with no drawing.
+       (Before 2026-12-08 this looked for any svg in #playArea, which the Hint button's icon satisfied, so the choice questions passed by luck.) */
+    ok(await page.evaluate(() => { const a = document.querySelector('#art svg'); return a ? !!a.getClientRects().length : !document.querySelector('#choices').hidden && document.querySelectorAll('#choices .choice').length > 1; }), 'question ' + (i + 1) + ' shows a drawing (or glassware choices)');
     await page.evaluate(() => newQuestion());
   }
 };
