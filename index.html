@@ -252,6 +252,7 @@ html.dd-embedded{scroll-padding-top:8px}
 <script src="https://itsdrdan.github.io/games/brand/tour.v2.js"></script><!-- shared first-time tour (never edited; a change is a new version) -->
 <script src="https://itsdrdan.github.io/games/brand/embed.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/party.v1.js" defer></script>
+<script src="https://itsdrdan.github.io/games/brand/mathfmt.v1.js"></script><!-- shared OpenStax-style math display (never edited; a change is a new version) -->
 </head>
 <body><canvas id="celebrationCanvas" aria-hidden="true" hidden></canvas><div class="toasts" id="toasts" aria-live="polite"></div>
 <header class="topbar"><div class="tb">
@@ -1644,13 +1645,13 @@ function grade(ok, slip, note) {
     P.xp += xp; P.correct++; if (!state.helped && first) P.noHelp++;
     if (q.flags) { if (q.flags.tricky) P.tricky++; if (q.flags.exact) P.exactRight++; if (q.flags.carry) P.carry++; if (q.flags.rule === 'sf') P.ruleSf = 1; if (q.flags.rule === 'dp') P.ruleDp = 1; }
     setMood(first && (P.streak === 5 || P.streak === 10 || P.streak % 25 === 0) ? 'victory' : 'correct');
-    setFeedback('good', `<b>${pick(['Correct!', 'Nice work!', 'You got it!', 'Exactly right!', 'Great detective work!'])}</b> <span class="xp-pop">+${xp} XP</span>${note ? ' ' + note : ''}<div class="sol">${q.solution}</div>`);
+    setFeedback('good', `<b>${pick(['Correct!', 'Nice work!', 'You got it!', 'Exactly right!', 'Great detective work!'])}</b> <span class="xp-pop">+${xp} XP</span>${note ? ' ' + note : ''}<div class="sol">${mD(q.solution)}</div>`);
     finishQuestion();
   } else {
     if (first) P.streak = 0;
     setMood('oops', 2200);
     let msg = `<b>Not quite.</b> ${note || 'Check the rule and try again.'}`;
-    if (state.quiz) { msg += `<div class="sol">Answer: <b>${q.answer}</b>. ${q.solution}</div>`; state.done = true; finishQuestion(); }
+    if (state.quiz) { msg += `<div class="sol">${mD(`Answer: <b>${q.answer}</b>. ${q.solution}`)}</div>`; state.done = true; finishQuestion(); }
     else if (state.tries >= 2) { msg += '<br>Stuck? Try <b>Step by step</b> or <b>Show answer</b>.'; $('solBtn').classList.add('pulse'); }
     setFeedback('bad', msg);
   }
@@ -1663,13 +1664,18 @@ function finishQuestion() {
   $('nextBtn').innerHTML = (state.quiz && state.quiz.i === state.quiz.plan.length - 1 ? 'See my results ' : 'Next question ') + ico('arrow');
   if (!coarse()) { try { $('nextBtn').focus({ preventScroll: true }); } catch (e) {} }
 }
+/* OpenStax-style worked lines (shared games/brand/mathfmt.v1.js), display only: in a solution, a worked subtraction such as
+   "26.46 − 8.53 = 17.93 mL" (volume delivered, displacement, mass by difference) sits on its own centered line.
+   No italics here: this game has no algebra variables, and units and digits stay upright. */
+if (window.ddMath) ddMath.config({ vars: [] });
+const mD = h => (window.ddMath && h ? ddMath.disp(h) : h);
 function setFeedback(kind, html) { const f = $('feedback'); f.className = 'feedback ' + kind; f.innerHTML = html; }
 function showSolution() {
   const q = state.q; if (!q) return;
   if (!state.done) {
     if (!state.logged) { ddLog(false, 'gave-up'); P.tried++; bumpTopic(q.topic, false); P.streak = 0; if (state.quiz) state.quiz.results.push({ topic: q.topic, tag: q.tag, ok: false }); }
     state.done = true; state.helped = true; save(); renderStats();
-    setFeedback('info', `<b>Answer: ${q.answer}</b><div class="sol">${q.solution}</div>`); finishQuestion();
+    setFeedback('info', `<b>Answer: ${q.answer}</b><div class="sol">${mD(q.solution)}</div>`); finishQuestion();
   }
 }
 const coarse = () => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };

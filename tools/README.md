@@ -1,0 +1,7 @@
+# Sig Fig Sleuth checks
+
+`NODE_PATH=/path/to/node_modules node tools/check-deeplink.js` (needs Playwright): deep links at phone and desktop sizes.
+
+`node tools/check-mathfmt.js [n]` (default n = 300 per topic): runs the page's script in Node (no browser), generates questions in every topic for CHEM 3A and CHEM 1A, and puts each solution through the page's `mD()` (shared `games/brand/mathfmt.v1.js`), alone and in the Skill Check Prep form. Fails if `ddMath.verify()` says the wording changed, if a centered equation is empty or holds block content, if anything is italic (no algebra variables in this game), or if a worked subtraction (volume delivered, displacement, mass by difference) is not centered. Needs the `games` clone next to this repo.
+
+Changelog: 2026-12-08 OpenStax-style worked lines: in solutions, "26.46 − 8.53 = 17.93 mL" and "70.2728 g − 59.7820 g = 10.4908 g" sit on their own centered line. Display only.
