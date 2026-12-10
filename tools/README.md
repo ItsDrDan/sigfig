@@ -11,3 +11,5 @@ Changelog: 2026-12-08 OpenStax-style worked lines: in solutions, "26.46 − 8.53
 2026-12-09 Multi-step worked answers follow the YouTube "Order of Operations and Rounding" method: PEMDAS (top and bottom of a fraction as if in parentheses), write each step's calculator number and underline its last significant digit, keep going, and wait until the end to round. Same wording in steps, hint, early-round note, rules sheet and the Exp 1a density-by-displacement answer. Answers unchanged.
 
 2026-12-09 Underline fix: when the last significant digit is a trailing zero the calculator drops (37.373 + 4.207 = 41.58 good to 3 decimal places; 59.6 + 27.4 = 87 good to 1), `ulDigit()` now writes the zero back in and underlines it (41.58<u>0</u>, 87.<u>0</u>) and adds "(the calculator drops that zero; write it in)". Answers unchanged.
+
+2026-12-10 Underline count fix: multi-step draws where the digits up to the underline do not equal the stated sig figs (a carry like 9.997 good to 1 decimal place, a leading-zero underline like 0.087, or 9.99 → 10) are skipped (`ulCount()`); 0 of 6,000 now vs 12 before. The Exp 1a density answer underlines the last digit of V. Answers unchanged.

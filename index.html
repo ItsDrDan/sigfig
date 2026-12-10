@@ -933,6 +933,7 @@ function genMulti(o = {}) {
       exact = dAdd(prod, dec(c)); n = Math.min(innerDP, dpOf(c)); r = roundDP(exact, n); std = decStr(r);
       early = roundDP(dAdd(pr, dec(c)), n); if (n === 0 && r.m % 10n === 0n) continue;   // no answers like "40" for the ones place
       innerShow = calcShow(prod); finalRule = 'dp'; unit = 'g';
+      if (ulCount(innerShow, innerDP) !== innerSF) continue;   // underline must sit on digit number innerSF (skips 9.99 → 10 carries)
       eq = `${a} g/mL × ${b} mL + ${c} g`;
       if (decEq(early, r) && chance(0.7)) continue;
       return multiQ({ pat, eq, unit, exact, r, std, rule: 'dp', n, early, steps: [
@@ -956,6 +957,7 @@ function genMulti(o = {}) {
     n = Math.min(innerSF, sfOf(c)); r = roundSF(exact, n); std = stdForm(r); if (std == null || std.endsWith('.')) continue;
     early = roundSF(pat === 'subMul' ? dMul(ir, dec(c)) : dDiv(ir, dec(c)), n);
     innerShow = calcShow(inner);
+    if (ulCount(innerShow, innerDP) !== innerSF) continue;   // skips carries (9.997) and a leading-zero underline (0.087)
     const sign = pat === 'addDiv' ? '+' : '−';
     unit = uOut;
     eq = pat === 'subMul' ? `(${a} ${u} ${sign} ${b} ${u}) × ${c} ${u2}` : `<span class="frac"><span>${a} ${u} ${sign} ${b} ${u}</span><span>${c} ${u2}</span></span>`;
@@ -970,6 +972,13 @@ function genMulti(o = {}) {
   return genCalc({ ...o, op: 'div' });
 }
 // Dr. Dan's bookkeeping (YT Order of Operations and Rounding): write each step's calculator number, underline its last significant digit, keep going, round at the very last step
+// how many significant digits a student counts up to the underlined digit (same padding as ulDigit)
+function ulCount(str, dp) {
+  let s = str, i = s.indexOf('.');
+  if (dp > 0 && /^[\d.]+$/.test(s)) { if (i < 0) { i = s.length; s += '.'; } while (s.length <= i + dp) s += '0'; }
+  const at = (i < 0 ? s.length : i) + (dp > 0 ? dp : -1);
+  return s.slice(0, at + 1).replace(/[^\d]/g, '').replace(/^0+/, '').length;
+}
 function ulDigit(str, dp) {
   // calculators drop trailing zeros (41.58 for 41.580; 87 for 87.0): write them back in so the last significant digit exists to underline
   let s = str, i = s.indexOf('.'), pad = 0;
@@ -1524,7 +1533,7 @@ const LAB_PRAC = {
         prompt: `A metal sample has a mass of <b>${massS} g</b>. It is placed in a graduated cylinder: the water rises from <b>${ViS} mL</b> to <b>${VfS} mL</b>. What is the density?`,
         check: lpSFCheck(exact, n, [[m / +VfS, 'final-volume', 'Use the volume of the object (final − initial), not the final reading.'], [m / +ViS, 'initial-volume', 'Use the volume of the object (final − initial), not the starting water level.'], [V / m, 'inverted', 'Density is mass ÷ volume: mass goes on top.']]),
         answer: `${std} g/mL`, hint: 'Find the displaced volume first. The volume limits the sig figs.',
-        solution: `Step 1, subtract first: V = ${VfS} − ${ViS} = ${VS} mL (+ −: 1 decimal place, so ${plural(n, 'sig fig')}).<br>Step 2, divide: d = ${massS} g ÷ ${VS} mL. The calculator shows ${calcShow(exact)}. ÷: fewest sig figs, ${sfOf(massS)} (mass) vs ${n} (volume) → <b>${std} g/mL</b>.`,
+        solution: `Step 1, subtract first: V = ${VfS} − ${ViS} = ${ulDigit(VS, 1)} mL (+ −: 1 decimal place, so ${plural(n, 'sig fig')}; underline the last one).<br>Step 2, divide: d = ${massS} g ÷ ${VS} mL. The calculator shows ${calcShow(exact)}. ÷: fewest sig figs, ${sfOf(massS)} (mass) vs ${n} (volume) → <b>${std} g/mL</b>.`,
         steps: [
           { ask: 'What is the volume of the metal?', choices: shuffle(dedupeChoices([{ html: VS + ' mL', ok: true }, { html: VfS + ' mL' }, { html: decStr(dAdd(dec(VfS), dec(ViS))) + ' mL' }])), why: 'Volume of the object = final − initial water level.' },
           { ask: 'Which measurement limits the sig figs of the density?', choices: [{ html: `The volume, ${VS} mL (${plural(n, 'sig fig')})`, ok: true }, { html: `The mass, ${massS} g (${plural(sfOf(massS), 'sig fig')})` }], why: '÷: the answer gets the fewest sig figs. The cylinder volume has fewer than the balance mass.' },
