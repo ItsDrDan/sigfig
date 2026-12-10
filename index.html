@@ -264,6 +264,7 @@ body.bench-on #play{display:none}
 <script src="https://itsdrdan.github.io/games/brand/party.v1.js" defer></script>
 <script src="https://itsdrdan.github.io/games/brand/labbench.v1.js" defer></script><!-- shared lab practical benches (never edited; a change is a new version) -->
 <script src="https://itsdrdan.github.io/games/brand/mathfmt.v1.js"></script><!-- shared OpenStax-style math display (never edited; a change is a new version) -->
+<script src="https://itsdrdan.github.io/games/brand/methods.v1.js" defer></script><!-- shared "How we solve it in class" cards (never edited; a change is a new version) -->
 </head>
 <body><canvas id="celebrationCanvas" aria-hidden="true" hidden></canvas><div class="toasts" id="toasts" aria-live="polite"></div>
 <header class="topbar"><div class="tb">
@@ -1818,13 +1819,13 @@ function grade(ok, slip, note) {
     P.xp += xp; P.correct++; if (!state.helped && first) P.noHelp++;
     if (q.flags) { if (q.flags.tricky) P.tricky++; if (q.flags.exact) P.exactRight++; if (q.flags.carry) P.carry++; if (q.flags.rule === 'sf') P.ruleSf = 1; if (q.flags.rule === 'dp') P.ruleDp = 1; }
     setMood(first && (P.streak === 5 || P.streak === 10 || P.streak % 25 === 0) ? 'victory' : 'correct');
-    setFeedback('good', `<b>${pick(['Correct!', 'Nice work!', 'You got it!', 'Exactly right!', 'Great detective work!'])}</b> <span class="xp-pop">+${xp} XP</span>${note ? ' ' + note : ''}<div class="sol">${mD(q.solution)}</div>`);
+    setFeedback('good', `<b>${pick(['Correct!', 'Nice work!', 'You got it!', 'Exactly right!', 'Great detective work!'])}</b> <span class="xp-pop">+${xp} XP</span>${note ? ' ' + note : ''}<div class="sol">${mD(q.solution)}${methodCard(q)}</div>`);
     finishQuestion();
   } else {
     if (first) P.streak = 0;
     setMood('oops', 2200);
     let msg = `<b>Not quite.</b> ${note || 'Check the rule and try again.'}`;
-    if (state.quiz) { msg += `<div class="sol">${mD(`Answer: <b>${q.answer}</b>. ${q.solution}`)}</div>`; state.done = true; finishQuestion(); }
+    if (state.quiz) { msg += `<div class="sol">${mD(`Answer: <b>${q.answer}</b>. ${q.solution}`)}${methodCard(q)}</div>`; state.done = true; finishQuestion(); }
     else if (state.tries >= 2) { msg += '<br>Stuck? Try <b>Step by step</b> or <b>Show answer</b>.'; $('solBtn').classList.add('pulse'); }
     setFeedback('bad', msg);
   }
@@ -1843,13 +1844,26 @@ function finishQuestion() {
    No italics here: this game has no algebra variables, and units and digits stay upright. */
 if (window.ddMath) ddMath.config({ vars: [] });
 const mD = h => (window.ddMath && h ? ddMath.disp(h) : h);
+/* "How we solve it in class" card (shared games/brand/methods.v1.js), picked from the question's topic and tag. Shown only with the
+   worked answer (right answer, Show answer, or a Skill Check miss), outside mD() so the equation check still sees the same wording.
+   No card for recall topics he teaches no method for (accuracy vs precision, equipment names, which tool, volumetric glassware, error analysis). */
+function methodId(q) {
+  if (!q) return '';
+  const t = q.topic, tag = String(q.tag || '');
+  if (t === 'count') return tag === 'Exact number' ? 'meas.exact' : 'meas.sfCount';
+  if (t === 'labprac') return /graduated cylinder/.test(tag) ? 'meas.reading' : /mass of water/.test(tag) ? 'meas.addSub' : /displacement/.test(tag) ? 'meas.displacement' : /dimensions/.test(tag) ? 'meas.mulDiv' : /density idea/.test(tag) ? 'meas.density' : '';
+  if (t === 'glass') return tag === 'Which tool?' || /^Volumetric/.test(tag) ? '' : tag === 'Volume by displacement' ? 'meas.displacement' : /delivered/.test(tag) ? 'meas.addSub' : 'meas.reading';
+  if (t === 'digital') return tag === 'Sig figs in a reading' ? 'meas.sfCount' : tag === 'Mass by difference' ? 'meas.addSub' : 'meas.digital';
+  return { tap: 'meas.sfCount', exact: 'meas.exact', round: 'meas.round', decimal: 'meas.round', sci: 'meas.sci', muldiv: 'meas.mulDiv', addsub: 'meas.addSub', multi: 'meas.multi' }[t] || '';
+}
+const methodCard = q => { const id = methodId(q); return id && window.ddMethod ? ddMethod.html(id) : ''; };
 function setFeedback(kind, html) { const f = $('feedback'); f.className = 'feedback ' + kind; f.innerHTML = html; }
 function showSolution() {
   const q = state.q; if (!q) return;
   if (!state.done) {
     if (!state.logged) { ddLog(false, 'gave-up'); P.tried++; bumpTopic(q.topic, false); P.streak = 0; if (state.quiz) state.quiz.results.push({ topic: q.topic, tag: q.tag, ok: false }); }
     state.done = true; state.helped = true; save(); renderStats();
-    setFeedback('info', `<b>Answer: ${q.answer}</b><div class="sol">${mD(q.solution)}</div>`); finishQuestion();
+    setFeedback('info', `<b>Answer: ${q.answer}</b><div class="sol">${mD(q.solution)}${methodCard(q)}</div>`); finishQuestion();
   }
 }
 const coarse = () => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } };
@@ -2041,7 +2055,7 @@ function init() {
     ['#skillCard', '<b>Test yourself</b> when you are ready: <b>Skill Check Prep</b> is 10 questions, mostly lab readings, then a study plan.'],
     ['#emptyBox', 'Your question shows up here. Some ask you to count digits, some to read a ruler or glassware. Answer, then press <b>Check</b>.'],
     /* only the help buttons this question has (no Step by step or Video on some) */
-    ['#play .actions', () => 'Stuck? <b>Hint</b> gives a clue.' + (shown('guideBtn') ? ' <b>Step by step</b> walks you through it.' : '') + ' <b>Show answer</b> shows it.' + (shown('videoBtn') ? ' <b>Video</b> opens a lesson.' : '') + ' After you check, <b>Next question →</b> shows up right under the explanation.'],
+    ['#play .actions', () => 'Stuck? <b>Hint</b> gives a clue.' + (shown('guideBtn') ? ' <b>Step by step</b> walks you through it.' : '') + ' <b>Show answer</b> shows it. Under the answer, <b>📋 How we solve it in class</b> lists the steps the way Dr. Dan does them in class.' + (shown('videoBtn') ? ' <b>Video</b> opens a lesson.' : '') + ' After you check, <b>Next question →</b> shows up right under the explanation.'],
     ['#skipBtn', 'Want a different question? Tap <b>Skip ↻</b>.'],
     ['section[aria-labelledby="progressTitle"]', 'Your XP, rank, and achievements. Each class keeps its own. Saved on this device.']];
   const shown = id => { const b = $(id); return !!b && !b.hidden; };
